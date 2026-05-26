@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* ── Typography ─────────────────────────────────────────────── */
+  --font-sans: "Open Sans", sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1rem;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+
+  --text-subtitle: 1.125rem;
+  --text-subtitle--line-height: 1.75rem;
+
+  --text-banner-body: 1.25rem;
+  --text-banner-body--line-height: 1;
+
+  --text-banner-header: 1.5rem;
+  --text-banner-header--line-height: 1;
+
+  /* ── Colors — Text ──────────────────────────────────────────── */
+  --color-text-regular: #0f171f;
+  --color-text-regular-inverse: #ffffff;
+  --color-text-subdued: #5b6c7b;
+  --color-text-info: #402145;
+  --color-text-success: #16695f;
+  --color-text-warning: #804600;
+  --color-text-error: #861349;
+
+  /* ── Colors — Background ────────────────────────────────────── */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f5f7fa;
+  --color-bg-tertiary: #eff2f5;
+  --color-bg-header: #f5f7fa;
+  --color-bg-brand: #005eb8;
+  --color-bg-brand-interactive: #005eb8;
+  --color-bg-brand-interactive-inverse: #ffffff;
+  --color-bg-raised-primary: #ffffff;
+
+  /* ── Colors — Icon ──────────────────────────────────────────── */
+  --color-icon-regular: #5b6c7b;
+  --color-icon-brand: #005eb8;
+  --color-icon-interactive: #005eb8;
+  --color-icon-info: #402145;
+  --color-icon-success: #248f81;
+  --color-icon-warning: #a86800;
+  --color-icon-error: #a82462;
+
+  /* ── Colors — Border ────────────────────────────────────────── */
+  --color-border-decorative: #d3d9de;
+  --color-border-track: #768799;
+  --color-border-input: #768799;
+  --color-border-input-active: #005eb8;
+  --color-border-brand-interactive: #005eb8;
+  --color-border-error: #a82462;
+
+  /* ── Colors — Illustration ──────────────────────────────────── */
+  --color-illustration-bg-primary: #eaf6ff;
+  --color-illustration-fill-secondary: #0091da;
+
+  /* ── Border radius ──────────────────────────────────────────── */
+  --radius-x-small: 4px;
+  --radius-medium: 12px;
+  --radius-round: 9999px;
+
+  /* ── Sizing ─────────────────────────────────────────────────── */
+  --width-logo: 64px;
+  --width-content: 375px;
+  --min-width-mw-160: 160px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg-primary);
+  color: var(--color-text-regular);
+  font-family: var(--font-sans);
 }
