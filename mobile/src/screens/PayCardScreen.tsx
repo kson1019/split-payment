@@ -6,15 +6,17 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import { Check, ChevronRight, Info, Plus } from 'lucide-react-native';
+import { ChevronRight, Info, Plus } from 'lucide-react-native';
 import { StatusBar } from '../components/StatusBar';
 import { PageHeader } from '../components/PageHeader';
 import { SplitTrigger } from '../components/SplitTrigger';
 import { Allocation } from '../components/Allocation';
 import { Receipt } from '../components/Receipt';
 import { Button } from '../components/Button';
-import { BottomNavBar } from '../components/BottomNavBar';
-import { colors, fontSize, radius } from '../tokens';
+import { ListHeader } from '../components/ListHeader';
+import { ListItemSingleSelect } from '../components/ListItemSingleSelect';
+import { Alert } from '../components/Alert';
+import { colors, fontSize } from '../tokens';
 
 type Step = 1 | 2 | 3;
 type AmountOption = 'statement' | 'current' | 'minimum' | 'other';
@@ -29,22 +31,6 @@ function RadioDot({ selected }: { selected: boolean }) {
       { borderColor: selected ? colors.border.inputActive : colors.border.track },
     ]}>
       {selected && <View style={styles.radioDotInner} />}
-    </View>
-  );
-}
-
-function ChaseLogo() {
-  return (
-    <View style={styles.chaseLogoContainer}>
-      <View style={styles.chaseLogoHex} />
-    </View>
-  );
-}
-
-function RewardsLogo() {
-  return (
-    <View style={styles.rewardsLogoContainer}>
-      <Text style={styles.rewardsLogoText}>★</Text>
     </View>
   );
 }
@@ -80,49 +66,6 @@ function AmountRow({
   );
 }
 
-function AccountRow({
-  logo, primary, secondary, selected, selectionType = 'check', onPress,
-}: {
-  logo?: React.ReactNode;
-  primary: string;
-  secondary?: string;
-  selected: boolean;
-  selectionType?: 'check' | 'radio' | 'none';
-  onPress?: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={!onPress}
-      style={styles.rowContainer}
-      activeOpacity={0.7}
-    >
-      <View style={styles.rowInner}>
-        {logo}
-        <View style={[styles.rowTextBlock, logo ? styles.rowTextWithLogo : undefined]}>
-          <Text style={styles.rowLabel}>{primary}</Text>
-          {secondary && <Text style={styles.rowSublabel}>{secondary}</Text>}
-        </View>
-        {selectionType === 'check' && selected && (
-          <Check size={24} color={colors.background.brand} strokeWidth={2.5} />
-        )}
-        {selectionType === 'radio' && <RadioDot selected={selected} />}
-      </View>
-      <Divider />
-    </TouchableOpacity>
-  );
-}
-
-function SplitInfoAlert() {
-  return (
-    <View style={styles.splitAlert}>
-      <View style={styles.splitAlertDot} />
-      <Text style={styles.splitAlertText}>
-        You can split your payment between one Chase checking account and Ultimate Rewards points.
-      </Text>
-    </View>
-  );
-}
 
 function DetailRow({ label, value, subValue, labelBold }: {
   label: string; value: string; subValue?: string; labelBold?: boolean;
@@ -142,15 +85,20 @@ function DetailRow({ label, value, subValue, labelBold }: {
 
 interface Props {
   onDone?: () => void;
+  onScrollStart?: () => void;
+  onScrollEnd?: () => void;
 }
 
-export function PayCardScreen({ onDone }: Props) {
+export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
   const [step, setStep] = useState<Step>(1);
   const [amountOption, setAmountOption] = useState<AmountOption>('statement');
   const [selectedAccount, setSelectedAccount] = useState<Account>('total-checking');
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [splitAccount, setSplitAccount] = useState<Account>('total-checking');
-  const [pointsAmount, setPointsAmount] = useState('0.00');
+  const [pointsAmount, setPointsAmount] = useState('');
+
+  const TOTAL = 712.52;
+  const CENTS_PER_POINT = 0.01;
 
   const payAmount =
     amountOption === 'statement' ? '$712.52'
@@ -158,15 +106,45 @@ export function PayCardScreen({ onDone }: Props) {
     : amountOption === 'minimum' ? '$25.00'
     : '—';
 
+  const pointsValue = parseFloat(pointsAmount) || 0;
+  const redeemedPoints = Math.round(pointsValue / CENTS_PER_POINT);
+  const cardAmount = Math.max(0, TOTAL - pointsValue);
+
+  const splitAccountLabel =
+    splitAccount === 'chase-college' ? 'CHASE COLLEGE (…3434)' : 'TOTAL CHECKING (…1212)';
+
+  const receiptLines = [
+    {
+      label: splitAccountLabel,
+      amount: pointsValue > 0 ? `$${cardAmount.toFixed(2)}` : '—',
+    },
+    {
+      label: 'Ultimate Rewards',
+      amount: pointsValue > 0 ? `$${pointsValue.toFixed(2)}` : '—',
+      pointsLabel: pointsValue > 0
+        ? `equals ${redeemedPoints.toLocaleString()} points`
+        : undefined,
+    },
+  ];
+
+  const scrollProps = onScrollStart ? {
+    scrollEventThrottle: 16,
+    onScroll: onScrollStart,
+    onScrollEndDrag: onScrollEnd,
+    onMomentumScrollEnd: onScrollEnd,
+  } : {};
+
   // ── Step 1: Choose amount ──────────────────────────────────────
   if (step === 1) {
     return (
       <View style={styles.screen}>
         <StatusBar platform="ios" />
         <PageHeader title="Pay Card" onClose={onDone ?? (() => {})} />
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-
-          {/* Card info */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          {...scrollProps}
+        >
           <View style={styles.cardHero}>
             <Text style={styles.cardName}>Sapphire Preferred (...4555)</Text>
             <Text style={styles.cardSub}>Last paid $657.26 on Jan 25, 2024</Text>
@@ -180,7 +158,6 @@ export function PayCardScreen({ onDone }: Props) {
 
           <View style={styles.gap8} />
 
-          {/* Amount options */}
           <AmountRow
             label="Statement balance" sublabel="as of Feb 1, 2024" amount="$712.52"
             selected={amountOption === 'statement'} onPress={() => setAmountOption('statement')}
@@ -202,15 +179,12 @@ export function PayCardScreen({ onDone }: Props) {
             <Text style={styles.infoLinkText}>More about these payment amounts</Text>
             <Info size={14} color={colors.icon.interactive} strokeWidth={2} />
           </TouchableOpacity>
-
         </ScrollView>
 
-        {/* CTAs */}
         <View style={styles.step1Cta}>
           <Button onPress={() => setStep(2)}>Pay today</Button>
           <Button variant="secondary">Schedule for later</Button>
         </View>
-        <BottomNavBar />
       </View>
     );
   }
@@ -221,46 +195,46 @@ export function PayCardScreen({ onDone }: Props) {
       <View style={styles.screen}>
         <StatusBar platform="ios" />
         <PageHeader title="Pay Card" onBack={() => setStep(1)} onClose={onDone ?? (() => {})} />
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-
-          {/* Pay amount hero */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          {...scrollProps}
+        >
           <View style={styles.payHero}>
             <Text style={styles.cardName}>Sapphire Preferred (...4555)</Text>
             <Text style={[styles.cardSub, { marginTop: 4 }]}>Pay statement balance</Text>
             <Text style={styles.heroAmount}>{payAmount}</Text>
           </View>
 
-          {/* Pay from header */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionHeaderText}>Pay from</Text>
-          </View>
-
-          {/* Split toggle */}
+          <ListHeader label="Pay from" />
           <SplitTrigger value={splitEnabled} onValueChange={setSplitEnabled} />
 
           {!splitEnabled ? (
             <>
-              <AccountRow
-                logo={<ChaseLogo />}
+              <ListItemSingleSelect
+                logoType="chase"
                 primary="CHASE COLLEGE (...3434)" secondary="$1,275.21 available balance"
-                selected={selectedAccount === 'chase-college'} selectionType="check"
+                selected={selectedAccount === 'chase-college'}
                 onPress={() => setSelectedAccount('chase-college')}
               />
-              <AccountRow
-                logo={<ChaseLogo />}
+              <ListItemSingleSelect
+                logoType="chase"
                 primary="TOTAL CHECKING (...1212)" secondary="$3,208.46 available balance"
-                selected={selectedAccount === 'total-checking'} selectionType="check"
+                selected={selectedAccount === 'total-checking'}
                 onPress={() => setSelectedAccount('total-checking')}
               />
-              <AccountRow
-                primary="Wells Fargo Everyday Checking (...5252)"
-                selected={false} selectionType="none"
+              <ListItemSingleSelect
+                logoType="citi"
+                primary="Citi Basic Banking (...5252)"
+                selected={false}
+                onPress={() => {}}
               />
-              <AccountRow
-                logo={<RewardsLogo />}
+              <ListItemSingleSelect
+                logoType="rewards"
                 primary="Ultimate Rewards® points (...4555)"
                 secondary="20,000 points (equals $200.00)"
-                selected={false} selectionType="none"
+                selected={false}
+                onPress={() => {}}
               />
 
               <TouchableOpacity style={styles.linkAccountRow} activeOpacity={0.7}>
@@ -276,21 +250,24 @@ export function PayCardScreen({ onDone }: Props) {
             </>
           ) : (
             <>
-              <SplitInfoAlert />
-              <AccountRow
-                logo={<ChaseLogo />}
+              <Alert
+                variant="info"
+                title="You can split your payment between one Chase checking account and Ultimate Rewards points."
+              />
+              <ListItemSingleSelect
+                logoType="chase"
                 primary="CHASE COLLEGE (...3434)" secondary="$1,275.21 available balance"
-                selected={splitAccount === 'chase-college'} selectionType="radio"
+                selected={splitAccount === 'chase-college'}
                 onPress={() => setSplitAccount('chase-college')}
               />
-              <AccountRow
-                logo={<ChaseLogo />}
+              <ListItemSingleSelect
+                logoType="chase"
                 primary="TOTAL CHECKING (...1212)" secondary="$3,208.46 available balance"
-                selected={splitAccount === 'total-checking'} selectionType="radio"
+                selected={splitAccount === 'total-checking'}
                 onPress={() => setSplitAccount('total-checking')}
               />
 
-              <View style={styles.allocationWrapper}>
+              <View style={{ backgroundColor: colors.background.primary }}>
                 <Allocation
                   accountName="Ultimate Rewards® points (...4555)"
                   value={pointsAmount}
@@ -301,11 +278,8 @@ export function PayCardScreen({ onDone }: Props) {
               </View>
 
               <Receipt
-                lines={[
-                  { label: 'TOTAL CHECKING (…1212)', amount: '—' },
-                  { label: 'Ultimate Rewards', amount: '—' },
-                ]}
-                total="$712.52"
+                lines={receiptLines}
+                total={`$${TOTAL.toFixed(2)}`}
               />
               <Divider indent={false} />
 
@@ -322,7 +296,6 @@ export function PayCardScreen({ onDone }: Props) {
         <View style={[styles.step1Cta, styles.stickyCtaShadow]}>
           <Button onPress={() => setStep(3)}>Next</Button>
         </View>
-        <BottomNavBar />
       </View>
     );
   }
@@ -332,15 +305,16 @@ export function PayCardScreen({ onDone }: Props) {
     <View style={styles.screen}>
       <StatusBar platform="ios" />
       <PageHeader title="Pay Card" onBack={() => setStep(2)} onClose={onDone ?? (() => {})} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-
-        {/* Confirmation header */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        {...scrollProps}
+      >
         <View style={styles.confirmHeader}>
           <Text style={styles.confirmTitle}>Does everything look OK?</Text>
           <Text style={styles.confirmAmount}>$712.52</Text>
         </View>
 
-        {/* Payment details */}
         <View style={[styles.detailsCard, { marginTop: 8 }]}>
           <View style={styles.detailsSectionLabel}>
             <Text style={styles.detailsSectionLabelText}>Pay from</Text>
@@ -355,7 +329,6 @@ export function PayCardScreen({ onDone }: Props) {
           <Divider />
         </View>
 
-        {/* Disclaimer */}
         <View style={styles.disclaimer}>
           <Text style={styles.disclaimerText}>
             By tapping "Make payment," you authorize the one-time payment as shown above.
@@ -374,7 +347,6 @@ export function PayCardScreen({ onDone }: Props) {
       <View style={[styles.step1Cta, styles.stickyCtaShadow]}>
         <Button onPress={() => setStep(1)}>Make payment</Button>
       </View>
-      <BottomNavBar />
     </View>
   );
 }
@@ -398,7 +370,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  // Card hero (step 1)
   cardHero: {
     paddingHorizontal: 16,
     paddingTop: 24,
@@ -435,7 +406,6 @@ const styles = StyleSheet.create({
     color: colors.icon.interactive,
   },
 
-  // Row components
   rowContainer: {
     backgroundColor: colors.background.primary,
   },
@@ -449,9 +419,6 @@ const styles = StyleSheet.create({
   },
   rowTextBlock: {
     flex: 1,
-  },
-  rowTextWithLogo: {
-    marginLeft: 4,
   },
   rowLabel: {
     fontSize: fontSize.bodyMedium,
@@ -467,7 +434,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
 
-  // Radio dot
   radioDotOuter: {
     width: 22,
     height: 22,
@@ -484,40 +450,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border.inputActive,
   },
 
-  // Chase / Rewards logos
-  chaseLogoContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    backgroundColor: colors.background.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  chaseLogoHex: {
-    width: 16,
-    height: 16,
-    borderWidth: 1.5,
-    borderColor: '#ffffff',
-    borderRadius: 3,
-  },
-  rewardsLogoContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: colors.background.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  rewardsLogoText: {
-    fontSize: 14,
-    color: colors.background.brand,
-    lineHeight: 18,
-  },
-
-  // Divider
   divider: {
     height: 1,
     backgroundColor: colors.border.decorative,
@@ -526,7 +458,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
   },
 
-  // Info link
   infoLinkRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -541,7 +472,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
-  // Step 1 CTAs
   step1Cta: {
     padding: 16,
     backgroundColor: colors.background.primary,
@@ -555,7 +485,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
 
-  // Pay hero (step 2)
   payHero: {
     paddingHorizontal: 16,
     paddingTop: 20,
@@ -569,44 +498,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // Section header
-  sectionHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.background.secondary,
-  },
-  sectionHeaderText: {
-    fontSize: fontSize.bodySmall,
-    fontWeight: '600',
-    color: colors.text.subdued,
-    lineHeight: 16,
-  },
-
-  // Split info alert
-  splitAlert: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.background.primary,
-  },
-  splitAlertDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.background.brand,
-    marginTop: 2,
-    flexShrink: 0,
-  },
-  splitAlertText: {
-    flex: 1,
-    fontSize: fontSize.bodySmall,
-    color: colors.text.regular,
-    lineHeight: 16,
-  },
-
-  // Link account row
   linkAccountRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -624,13 +515,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
-  // Allocation wrapper
-  allocationWrapper: {
-    padding: 8,
-    backgroundColor: colors.background.secondary,
-  },
-
-  // Confirmation (step 3)
   confirmHeader: {
     paddingHorizontal: 16,
     paddingTop: 24,
@@ -694,7 +578,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 
-  // Disclaimer
   disclaimer: {
     marginTop: 8,
     padding: 16,

@@ -3,7 +3,7 @@ import { View, ScrollView, StyleSheet } from 'react-native';
 import { StatusBar } from '../components/StatusBar';
 import { PageHeader } from '../components/PageHeader';
 import { SplitTrigger } from '../components/SplitTrigger';
-import { Allocation, type AllocationState } from '../components/Allocation';
+import { Allocation } from '../components/Allocation';
 import { Receipt } from '../components/Receipt';
 import { Alert } from '../components/Alert';
 import { NextCta } from '../components/NextCta';
@@ -21,8 +21,7 @@ interface Props {
 
 export function SplitPaymentScreen({ onBack, onConfirm }: Props) {
   const [splitEnabled, setSplitEnabled] = useState(false);
-  const [pointsAmount, setPointsAmount] = useState('0.00');
-  const [allocationState, setAllocationState] = useState<AllocationState>('default');
+  const [pointsAmount, setPointsAmount] = useState('');
 
   const pointsValue = parseFloat(pointsAmount) || 0;
   const cardAmount = Math.max(0, TOTAL - pointsValue).toFixed(2);
@@ -48,18 +47,15 @@ export function SplitPaymentScreen({ onBack, onConfirm }: Props) {
         {splitEnabled && (
           <View style={styles.allocationWrapper}>
             {isOverMax && (
-              <Alert type="list-error" title="Amount exceeds available points or total" />
+              <Alert variant="error" title="Amount exceeds available points or total" />
             )}
             <Allocation
               accountName="Ultimate Rewards® points (...4555)"
               value={pointsAmount}
               availablePoints={AVAILABLE_POINTS}
               redeemedPoints={redeemedPoints}
-              state={isOverMax ? 'error' : allocationState}
-              errorMessage="Exceeds available points"
+              error={isOverMax ? 'Exceeds available points' : undefined}
               onChangeText={setPointsAmount}
-              onFocus={() => setAllocationState('focus')}
-              onBlur={() => setAllocationState('default')}
             />
           </View>
         )}

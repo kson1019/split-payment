@@ -30,19 +30,17 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: 16,
     height: Platform.OS === 'ios' ? 55 : 56,
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: colors.background.primary,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.decorative,
   },
   label: {
     fontSize: 16,
     fontWeight: '400',
     lineHeight: 24,
     color: colors.text.regular,
-    flex: 1,
   },
 });

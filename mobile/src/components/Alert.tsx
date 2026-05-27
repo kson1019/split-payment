@@ -1,41 +1,36 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { AlertTriangle, AlertCircle, CheckCircle2, Info } from 'lucide-react-native';
-import type { LucideIcon } from 'lucide-react-native';
-import { colors } from '../tokens';
+import { Info, TriangleAlert, OctagonAlert, CircleCheck } from 'lucide-react-native';
+import { colors, fontSize } from '../tokens';
 
-export type AlertType = 'system-error' | 'list-error' | 'soft' | 'success' | 'info';
+export type AlertVariant = 'info' | 'error' | 'soft' | 'success';
 
 interface AlertProps {
-  type: AlertType;
+  variant: AlertVariant;
   title: string;
   message?: string;
 }
 
-const CONFIG: Record<AlertType, { Icon: LucideIcon; iconColor: string; titleColor: string; iconSize: number }> = {
-  'system-error': { Icon: AlertTriangle, iconColor: colors.icon.error, titleColor: colors.text.error, iconSize: 20 },
-  'list-error': { Icon: AlertTriangle, iconColor: colors.icon.error, titleColor: colors.text.error, iconSize: 16 },
-  soft: { Icon: AlertCircle, iconColor: colors.icon.warning, titleColor: colors.text.warning, iconSize: 16 },
-  success: { Icon: CheckCircle2, iconColor: colors.icon.success, titleColor: colors.text.success, iconSize: 16 },
-  info: { Icon: Info, iconColor: colors.icon.info, titleColor: colors.text.info, iconSize: 16 },
+const CONFIG: Record<AlertVariant, { Icon: React.ComponentType<{ size: number; color: string; strokeWidth: number }>; color: string }> = {
+  info:    { Icon: Info,          color: colors.text.info },
+  error:   { Icon: TriangleAlert, color: colors.text.error },
+  soft:    { Icon: OctagonAlert,  color: colors.text.warning },
+  success: { Icon: CircleCheck,   color: colors.text.success },
 };
 
-const PADDING: Record<AlertType, number> = {
-  'system-error': 12,
-  'list-error': 8,
-  soft: 4,
-  success: 4,
-  info: 4,
-};
-
-export function Alert({ type, title, message }: AlertProps) {
-  const { Icon, iconColor, titleColor, iconSize } = CONFIG[type];
+export function Alert({ variant, title, message }: AlertProps) {
+  const { Icon, color } = CONFIG[variant];
+  const hasMessage = Boolean(message);
 
   return (
-    <View style={[styles.container, { paddingVertical: PADDING[type] }]} accessibilityRole="alert">
-      <Icon size={iconSize} color={iconColor} strokeWidth={2} style={{ marginTop: 1 }} />
-      <View style={styles.textBlock}>
-        <Text style={[styles.title, { color: titleColor, fontSize: iconSize === 20 ? 16 : 14 }]}>{title}</Text>
-        {message && <Text style={styles.message}>{message}</Text>}
+    <View style={styles.container}>
+      <View style={[styles.row, hasMessage && styles.rowTop]}>
+        <View style={styles.iconWrap}>
+          <Icon size={16} color={color} strokeWidth={2} />
+        </View>
+        <View style={styles.textBlock}>
+          <Text style={[styles.title, { color }]}>{title}</Text>
+          {hasMessage && <Text style={styles.message}>{message}</Text>}
+        </View>
       </View>
     </View>
   );
@@ -43,23 +38,33 @@ export function Alert({ type, title, message }: AlertProps) {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 16,
     backgroundColor: colors.background.primary,
-    width: '100%',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rowTop: {
+    alignItems: 'flex-start',
+  },
+  iconWrap: {
+    paddingTop: 2,
+    flexShrink: 0,
   },
   textBlock: {
     flex: 1,
     gap: 2,
   },
   title: {
-    fontWeight: '600',
+    fontSize: fontSize.bodyMedium,
+    fontWeight: '400',
     lineHeight: 20,
   },
   message: {
-    fontSize: 12,
+    fontSize: fontSize.bodySmall,
     fontWeight: '400',
     color: colors.text.subdued,
     lineHeight: 16,

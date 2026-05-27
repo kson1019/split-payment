@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../tokens';
+import { colors, fontSize } from '../tokens';
 
 export interface ReceiptLine {
   label: string;
@@ -18,19 +18,19 @@ export function Receipt({ lines, total }: ReceiptProps) {
       {lines.map((line, i) => (
         <View key={i}>
           <View style={styles.row}>
-            <Text style={styles.rowText}>{line.label}</Text>
-            <Text style={styles.rowText}>{line.amount}</Text>
+            <Text style={styles.key} numberOfLines={1}>{line.label}</Text>
+            <Text style={styles.value}>{line.amount}</Text>
           </View>
           {line.pointsLabel && (
-            <View style={styles.pointsRow}>
-              <Text style={styles.pointsText}>{line.pointsLabel}</Text>
+            <View style={styles.sublabelRow}>
+              <Text style={styles.sublabel}>{line.pointsLabel}</Text>
             </View>
           )}
         </View>
       ))}
       <View style={styles.row}>
-        <Text style={styles.totalText}>Total payment</Text>
-        <Text style={styles.totalText}>{total}</Text>
+        <Text style={styles.totalKey}>Total payment</Text>
+        <Text style={styles.totalValue}>{total}</Text>
       </View>
     </View>
   );
@@ -38,33 +38,59 @@ export function Receipt({ lines, total }: ReceiptProps) {
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
     backgroundColor: colors.background.primary,
+    paddingVertical: 4,
   },
+
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 4,
+    gap: 16,
   },
-  rowText: {
-    fontSize: 14,
+
+  key: {
+    flex: 1,
+    fontSize: fontSize.bodyMedium,
     fontWeight: '400',
     color: colors.text.regular,
+    lineHeight: 20,
   },
-  pointsRow: {
+  value: {
+    flex: 1,
+    fontSize: fontSize.bodyMedium,
+    fontWeight: '400',
+    color: colors.text.regular,
+    lineHeight: 20,
+    textAlign: 'right',
+  },
+
+  sublabelRow: {
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 4,
     alignItems: 'flex-end',
   },
-  pointsText: {
-    fontSize: 12,
+  sublabel: {
+    fontSize: fontSize.bodySmall,
+    fontWeight: '400',
     color: colors.text.subdued,
+    lineHeight: 16,
   },
-  totalText: {
-    fontSize: 14,
+
+  totalKey: {
+    flex: 1,
+    fontSize: fontSize.bodyMedium,
     fontWeight: '600',
     color: colors.text.regular,
+    lineHeight: 20,
+  },
+  totalValue: {
+    flex: 1,
+    fontSize: fontSize.bodyMedium,
+    fontWeight: '600',
+    color: colors.text.regular,
+    lineHeight: 20,
+    textAlign: 'right',
   },
 });
