@@ -354,7 +354,7 @@ export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background.secondary,
+    backgroundColor: colors.background.primary,
   },
   scroll: {
     flex: 1,
@@ -371,11 +371,11 @@ const styles = StyleSheet.create({
   },
 
   cardHero: {
+    height: 152,
     paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 16,
     backgroundColor: colors.background.primary,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
   },
   cardName: {
@@ -486,11 +486,11 @@ const styles = StyleSheet.create({
   },
 
   payHero: {
+    height: 152,
     paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 16,
     backgroundColor: colors.background.primary,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   heroAmount: {
     fontSize: 36,

@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   },
   field: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     borderBottomWidth: 1,
     borderBottomColor: colors.border.input,
     paddingVertical: 8,
@@ -150,7 +150,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.bodyLarge,
     fontWeight: '400',
     color: colors.text.regular,
-    lineHeight: 24,
     paddingVertical: 0,
     paddingHorizontal: 4,
   },
