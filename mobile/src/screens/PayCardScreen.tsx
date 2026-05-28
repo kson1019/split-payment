@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  Keyboard,
 } from 'react-native';
 import { ChevronRight, Info, Plus } from 'lucide-react-native';
 import { StatusBar } from '../components/StatusBar';
@@ -16,6 +17,7 @@ import { Button } from '../components/Button';
 import { ListHeader } from '../components/ListHeader';
 import { ListItemSingleSelect } from '../components/ListItemSingleSelect';
 import { Alert } from '../components/Alert';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fontSize } from '../tokens';
 
 type Step = 1 | 2 | 3;
@@ -90,7 +92,49 @@ interface Props {
 }
 
 export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const [step, setStep] = useState<Step>(1);
+
+  const scrollRef = useRef<ScrollView>(null);
+  // Tile's y and height in scroll-content coordinates, set by onLayout.
+  const allocationLayoutRef = useRef({ y: 0, height: 0 });
+  // Scroll view's top-of-screen position, measured once after layout.
+  const scrollViewPageYRef = useRef(0);
+  // Target scroll offset queued while waiting for paddingBottom re-render.
+  const pendingScrollRef = useRef<number | null>(null);
+  // Extra paddingBottom added to scroll content when keyboard is visible,
+  // so the tile can scroll high enough above the keyboard.
+  const [kbPadding, setKbPadding] = useState(0);
+
+  // Fire the queued scroll *after* the content has expanded with kbPadding.
+  // useLayoutEffect runs synchronously after native layout commits, so by the
+  // time it fires the extra paddingBottom is already applied and scrollTo can
+  // reach the target.
+  useLayoutEffect(() => {
+    const target = pendingScrollRef.current;
+    if (target === null) return;
+    pendingScrollRef.current = null;
+    scrollRef.current?.scrollTo({ y: target, animated: true });
+  }, [kbPadding]);
+
+  useEffect(() => {
+    if (step !== 2) return;
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      const { y, height } = allocationLayoutRef.current;
+      if (!height) return;
+      // Formula: scroll so that (tileBottom + 16) aligns with the keyboard top.
+      // Uses screen-space coordinates:
+      //   scrollViewPageY + tileContentY + tileHeight + 16 = kbTop + scrollOffset
+      //   → scrollOffset = scrollViewPageY + tileContentY + tileHeight + 16 - kbTop
+      const target = scrollViewPageYRef.current + y + height + 12 - e.endCoordinates.screenY;
+      if (target > 0) pendingScrollRef.current = target;
+      // Extend content by keyboardHeight so max-scroll >= target.
+      setKbPadding(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKbPadding(0));
+    return () => { show.remove(); hide.remove(); };
+  }, [step]);
+
   const [amountOption, setAmountOption] = useState<AmountOption>('statement');
   const [selectedAccount, setSelectedAccount] = useState<Account>('total-checking');
   const [splitEnabled, setSplitEnabled] = useState(false);
@@ -181,7 +225,7 @@ export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
           </TouchableOpacity>
         </ScrollView>
 
-        <View style={styles.step1Cta}>
+        <View style={[styles.step1Cta, { paddingBottom: 16 + bottomInset }]}>
           <Button onPress={() => setStep(2)}>Pay today</Button>
           <Button variant="secondary">Schedule for later</Button>
         </View>
@@ -196,8 +240,16 @@ export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
         <StatusBar platform="ios" />
         <PageHeader title="Pay Card" onBack={() => setStep(1)} onClose={onDone ?? (() => {})} />
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={kbPadding > 0 ? [styles.scrollContent, { paddingBottom: kbPadding }] : styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          onLayout={() => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (scrollRef.current as any)?.measureInWindow((_: number, pageY: number) => {
+              scrollViewPageYRef.current = pageY;
+            });
+          }}
           {...scrollProps}
         >
           <View style={styles.payHero}>
@@ -267,7 +319,15 @@ export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
                 onPress={() => setSplitAccount('total-checking')}
               />
 
-              <View style={{ backgroundColor: colors.background.primary }}>
+              <View
+                style={{ backgroundColor: colors.background.primary }}
+                onLayout={(e) => {
+                  allocationLayoutRef.current = {
+                    y: e.nativeEvent.layout.y,
+                    height: e.nativeEvent.layout.height,
+                  };
+                }}
+              >
                 <Allocation
                   accountName="Ultimate Rewards® points (...4555)"
                   value={pointsAmount}
@@ -293,8 +353,8 @@ export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
           <View style={styles.spacer} />
         </ScrollView>
 
-        <View style={[styles.step1Cta, styles.stickyCtaShadow]}>
-          <Button onPress={() => setStep(3)}>Next</Button>
+        <View style={[styles.step1Cta, styles.stickyCtaShadow, { paddingBottom: 16 + bottomInset }]}>
+          <Button onPress={() => { Keyboard.dismiss(); setStep(3); }}>Next</Button>
         </View>
       </View>
     );
@@ -331,20 +391,20 @@ export function PayCardScreen({ onDone, onScrollStart, onScrollEnd }: Props) {
 
         <View style={styles.disclaimer}>
           <Text style={styles.disclaimerText}>
-            By tapping "Make payment," you authorize the one-time payment as shown above.
+            {'By tapping "Make payment," you authorize the one-time payment as shown above.'}
           </Text>
           <Text style={styles.disclaimerText}>
-            If you're paying between 8 PM and 11:59 PM ET, we'll credit your account for the date you choose, but you might not see it for 1 to 2 days.
+            {"If you're paying between 8 PM and 11:59 PM ET, we'll credit your account for the date you choose, but you might not see it for 1 to 2 days."}
           </Text>
           <Text style={styles.disclaimerText}>
-            You can cancel your payment before it begins processing on the payment date by going to "Payment activity" or calling the number on the back of your card.
+            {'You can cancel your payment before it begins processing on the payment date by going to "Payment activity" or calling the number on the back of your card.'}
           </Text>
         </View>
 
         <View style={styles.spacer} />
       </ScrollView>
 
-      <View style={[styles.step1Cta, styles.stickyCtaShadow]}>
+      <View style={[styles.step1Cta, styles.stickyCtaShadow, { paddingBottom: 16 + bottomInset }]}>
         <Button onPress={() => setStep(1)}>Make payment</Button>
       </View>
     </View>

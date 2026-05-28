@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors, fontSize, radius } from '../tokens';
+import { colors, fontSize } from '../tokens';
 
 function RewardsIcon() {
   return (
@@ -28,6 +28,7 @@ interface AllocationProps {
   availablePoints: number;
   redeemedPoints: number;
   onChangeText: (text: string) => void;
+  onFocus?: () => void;
   error?: string;
 }
 
@@ -37,6 +38,7 @@ export function Allocation({
   availablePoints,
   redeemedPoints,
   onChangeText,
+  onFocus: onFocusProp,
   error,
 }: AllocationProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -74,7 +76,7 @@ export function Allocation({
               placeholder="0.00"
               placeholderTextColor={colors.text.subdued}
               returnKeyType="done"
-              onFocus={() => setIsFocused(true)}
+              onFocus={() => { setIsFocused(true); onFocusProp?.(); }}
               onBlur={() => setIsFocused(false)}
             />
           </View>
